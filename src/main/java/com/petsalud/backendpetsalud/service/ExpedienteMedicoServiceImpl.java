@@ -1,5 +1,6 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.dto.ExpedienteMedicoRequest;
 import com.petsalud.backendpetsalud.entity.ExpedienteMedico;
 import com.petsalud.backendpetsalud.entity.Mascota;
 import com.petsalud.backendpetsalud.entity.Usuario;
@@ -27,16 +28,22 @@ public class ExpedienteMedicoServiceImpl implements ExpedienteMedicoService {
     private UsuarioRepository usuarioRepository;
 
     @Override
-    public ExpedienteMedico agregarRegistro(Long mascotaId, Long veterinarioId, ExpedienteMedico registro) {
+    public ExpedienteMedico agregarRegistro(
+            Long mascotaId, Long veterinarioId, ExpedienteMedicoRequest datos) {
         Mascota mascota = mascotaRepository.findById(mascotaId)
                 .orElseThrow(() -> new IllegalArgumentException("Mascota no encontrada"));
 
         Usuario veterinario = usuarioRepository.findById(veterinarioId)
                 .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
 
-        registro.setMascota(mascota);
-        registro.setVeterinario(veterinario);
-        registro.setFecha(LocalDateTime.now());
+        ExpedienteMedico registro = ExpedienteMedico.builder()
+                .descripcion(datos.descripcion())
+                .diagnostico(datos.diagnostico())
+                .tratamiento(datos.tratamiento())
+                .fecha(LocalDateTime.now())
+                .mascota(mascota)
+                .veterinario(veterinario)
+                .build();
 
         return expedienteMedicoRepository.save(registro);
     }

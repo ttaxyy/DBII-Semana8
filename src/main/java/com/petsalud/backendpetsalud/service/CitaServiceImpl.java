@@ -1,5 +1,6 @@
 package com.petsalud.backendpetsalud.service;
 
+import com.petsalud.backendpetsalud.dto.CitaRequest;
 import com.petsalud.backendpetsalud.entity.Cita;
 import com.petsalud.backendpetsalud.entity.Mascota;
 import com.petsalud.backendpetsalud.entity.Usuario;
@@ -27,11 +28,11 @@ public class CitaServiceImpl implements CitaService {
     private UsuarioRepository usuarioRepository;
 
     @Override
-    public Cita agendarCita(Long mascotaId, Long veterinarioId, LocalDateTime fechaHora, String motivo) {
-        Mascota mascota = mascotaRepository.findById(mascotaId)
+    public Cita agendarCita(CitaRequest datos) {
+        Mascota mascota = mascotaRepository.findById(datos.mascotaId())
                 .orElseThrow(() -> new IllegalArgumentException("Mascota no encontrada"));
 
-        Usuario veterinario = usuarioRepository.findById(veterinarioId)
+        Usuario veterinario = usuarioRepository.findById(datos.veterinarioId())
                 .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
 
         // Opcional: Verificar disponibilidad del veterinario en ese horario
@@ -39,8 +40,8 @@ public class CitaServiceImpl implements CitaService {
         Cita cita = Cita.builder()
                 .mascota(mascota)
                 .veterinario(veterinario)
-                .fechaHora(fechaHora)
-                .motivo(motivo)
+                .fechaHora(datos.fechaHora())
+                .motivo(datos.motivo())
                 .estado("Agendada")
                 .build();
 
