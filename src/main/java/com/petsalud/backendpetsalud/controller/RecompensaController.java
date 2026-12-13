@@ -11,12 +11,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/recompensas")
+@RequestMapping(value="/api/recompensas", produces = MediaTypes.HAL_JSON_VALUE)
 @Tag(name = "Recompensa", description = "Gestión de puntos acumulados y canjeados.")
 public class RecompensaController {
 

@@ -11,13 +11,19 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.IanaLinkRelations;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
+
 @RestController
-@RequestMapping("/api/citas")
+@RequestMapping(value="/api/citas", produces = MediaTypes.HAL_JSON_VALUE)
 @Tag(name = "Cita", description = "Operaciones relacionadas con el agendamiento y seguimiento de citas.")
 public class CitaController {
 
@@ -26,33 +32,44 @@ public class CitaController {
 
     @PostMapping
     @Operation(summary="Agrega una cita nueva.")
-    @ApiResponse(responseCode = "200", description = "Cita agregada.", content= @Content(array= @ArraySchema(schema= @Schema(implementation= Cita.class))))
+    @ApiResponse(responseCode = "201", description = "Cita agregada.", content= @Content(schema= @Schema(implementation= Cita.class)))
     @ApiResponse(responseCode = "400", description = "Datos inválidos.")
-    public ResponseEntity<Cita> agendarCita(
+    public ResponseEntity<EntityModel<Cita>> agendarCita(
             @RequestParam Long mascotaId,
             @RequestParam Long veterinarioId,
             @RequestParam String fechaHora, // Formato ISO 8601
             @RequestParam String motivo) {
         LocalDateTime fechaHoraParsed = LocalDateTime.parse(fechaHora);
         Cita nuevaCita = citaService.agendarCita(mascotaId, veterinarioId, fechaHoraParsed, motivo);
-        return ResponseEntity.ok(nuevaCita);
+        EntityModel<Cita> recurso = conEnlaces(nuevaCita);
+        return ResponseEntity.created(recurso.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(recurso);
     }
 
     @GetMapping
     @Operation(summary="Lista todas las citas.", description="Devuelve una lista de todas las citas.")
     @ApiResponse(responseCode = "200", description = "Listado obtenido.", content= @Content(array= @ArraySchema(schema= @Schema(implementation= Cita.class))))
-    @ApiResponse(responseCode = "404", description = "No se encontraron citas.")
-    public ResponseEntity<List<Cita>> listarTodasLasCitas() {
-        List<Cita> citas = citaService.listarTodasLasCitas();
-        return ResponseEntity.ok(citas);
+    public CollectionModel<EntityModel<Cita>> listar() {
+        List<EntityModel<Cita>> citas = citaService.listarTodasLasCitas().stream().map(this::conEnlaces).toList();
+        return CollectionModel.of(citas,
+                linkTo(methodOn(CitaController.class).listar()).withSelfRel(),
+                linkTo(methodOn(CitaController.class).agendarCita(null, null, null, null)).withRel("crear-cita"));
+    }
+
+    private EntityModel<Cita> conEnlaces(Cita cita) {
+        EntityModel<Cita> recurso = EntityModel.of(cita,
+            linkTo(methodOn(CitaController.class).obtenerCitaPorId(cita.getId())).withSelfRel(),
+            linkTo(methodOn(CitaController.class).listar()).withRel("citas"));
+
+        return recurso;
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Obtiene una cita específica.")
     @ApiResponse(responseCode = "200", description = "Cita obtenida.", content= @Content(schema= @Schema(implementation= Cita.class)))
     @ApiResponse(responseCode = "404", description = "Cita no encontrada.")
-    public ResponseEntity<Cita> obtenerCitaPorId(@PathVariable Long id) {
+    public ResponseEntity<EntityModel<Cita>> obtenerCitaPorId(@PathVariable Long id) {
         return citaService.obtenerCitaPorId(id)
+                .map(this::conEnlaces)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
