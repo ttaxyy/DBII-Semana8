@@ -9,6 +9,8 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 @Entity
 @Table(name = "mascotas")
 @Data
@@ -37,8 +39,10 @@ public class Mascota {
     private Usuario propietario;
 
     @OneToMany(mappedBy = "mascota", cascade = CascadeType.ALL)
+    @JsonIgnore
     private List<Cita> citas;
 
     @OneToMany(mappedBy = "mascota", cascade = CascadeType.ALL)
+    @JsonIgnore
     private List<ExpedienteMedico> expedientesMedicos;
 }
