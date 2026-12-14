@@ -11,12 +11,15 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.hateoas.server.core.Relation;
+
 @Entity
 @Table(name = "ventas")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Relation(itemRelation = "venta", collectionRelation = "ventas")
 public class Venta {
 
     @Id

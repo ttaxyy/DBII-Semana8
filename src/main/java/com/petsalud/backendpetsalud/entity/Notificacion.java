@@ -9,12 +9,15 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+import org.springframework.hateoas.server.core.Relation;
+
 @Entity
 @Table(name = "notificaciones")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Relation(itemRelation = "notificación", collectionRelation = "notificaciones")
 public class Notificacion {
 
     @Id

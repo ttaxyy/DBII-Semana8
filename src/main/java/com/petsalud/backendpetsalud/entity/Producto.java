@@ -9,12 +9,15 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
+import org.springframework.hateoas.server.core.Relation;
+
 @Entity
 @Table(name = "productos")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@Relation(itemRelation = "producto", collectionRelation = "productos")
 public class Producto {
 
     @Id
