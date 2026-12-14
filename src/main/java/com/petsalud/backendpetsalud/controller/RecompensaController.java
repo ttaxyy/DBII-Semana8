@@ -11,10 +11,15 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
 
 @RestController
 @RequestMapping(value="/api/recompensas", produces = MediaTypes.HAL_JSON_VALUE)
@@ -24,21 +29,23 @@ public class RecompensaController {
     @Autowired
     private RecompensaService recompensaService;
 
-    @PostMapping("/usuario/{usuarioId}")
+    @PostMapping(value="/usuario/{usuarioId}", consumes= MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Agrega una nueva recompensa.")
     @ApiResponse(responseCode = "200", description = "Recompensa agregada.", content= @Content(schema= @Schema(implementation= Recompensa.class)))
     @ApiResponse(responseCode = "400", description = "Datos inválidos.")
-    public ResponseEntity<Recompensa> agregarRecompensa(@PathVariable Long usuarioId, @RequestBody Recompensa recompensa) {
+    public ResponseEntity<EntityModel<Recompensa>> agregarRecompensa(@PathVariable Long usuarioId, @RequestBody Recompensa recompensa) {
         Recompensa nuevaRecompensa = recompensaService.agregarRecompensa(usuarioId, recompensa);
-        return ResponseEntity.ok(nuevaRecompensa);
+        EntityModel<Recompensa> recurso = conEnlaces(nuevaRecompensa);
+        return ResponseEntity.ok(recurso);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Obtiene una recompensa específica.")
     @ApiResponse(responseCode = "200", description = "Recompensa obtenida.", content= @Content(schema= @Schema(implementation= Recompensa.class)))
     @ApiResponse(responseCode = "404", description = "Recompensa no encontrada.")
-    public ResponseEntity<Recompensa> obtenerRecompensaPorId(@PathVariable Long id) {
+    public ResponseEntity<EntityModel<Recompensa>> obtenerRecompensaPorId(@PathVariable Long id) {
         return recompensaService.obtenerRecompensaPorId(id)
+                .map(this::conEnlaces)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -46,9 +53,12 @@ public class RecompensaController {
     @GetMapping("/usuario/{usuarioId}")
     @Operation(summary = "Lista las recompensas de un usuario específico.")
     @ApiResponse(responseCode = "200", description = "Listado obtenido.", content= @Content(array= @ArraySchema(schema= @Schema(implementation= Recompensa.class))))
-    public ResponseEntity<List<Recompensa>> listarRecompensasPorUsuario(@PathVariable Long usuarioId) {
-        List<Recompensa> recompensas = recompensaService.listarRecompensasPorUsuario(usuarioId);
-        return ResponseEntity.ok(recompensas);
+    @ApiResponse(responseCode = "404", description = "No se encontraron recompensas.")
+    public CollectionModel<EntityModel<Recompensa>> listarRecompensasPorUsuario(@PathVariable Long usuarioId) {
+        List<EntityModel<Recompensa>> recompensas = recompensaService.listarRecompensasPorUsuario(usuarioId).stream().map(this::conEnlaces).toList();
+        return CollectionModel.of(recompensas,
+                linkTo(methodOn(RecompensaController.class).listarRecompensasPorUsuario(usuarioId)).withSelfRel(),
+                linkTo(methodOn(UsuarioController.class).obtenerUsuarioPorId(usuarioId)).withRel("usuario"));
     }
 
     @DeleteMapping("/{id}")
@@ -57,5 +67,13 @@ public class RecompensaController {
     public ResponseEntity<Void> eliminarRecompensa(@PathVariable Long id) {
         recompensaService.eliminarRecompensa(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private EntityModel<Recompensa> conEnlaces(Recompensa recompensa) {
+        EntityModel<Recompensa> recurso =  EntityModel.of(recompensa,
+                linkTo(methodOn(RecompensaController.class).obtenerRecompensaPorId(recompensa.getId())).withSelfRel(),
+                linkTo(methodOn(UsuarioController.class).obtenerUsuarioPorId(recompensa.getUsuario().getId())).withRel("usuario")
+            );
+        return recurso;
     }
 }

@@ -34,6 +34,7 @@ public class MascotaController {
 
     @PostMapping(value = "/propietario/{propietarioId}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Registra una nueva mascota.")
+    @ApiResponse(responseCode = "201", description = "Mascota registrada.", content= @Content(schema= @Schema(implementation= Mascota.class)))
     public ResponseEntity<EntityModel<Mascota>> registrarMascota(
             @PathVariable Long propietarioId, @Valid @RequestBody MascotaRequest datos) {
         Mascota nuevaMascota = mascotaService.registrarMascota(datos, propietarioId);

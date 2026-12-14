@@ -11,10 +11,15 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.MediaTypes;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.*;
 
 @RestController
 @RequestMapping(value="/api/ventas", produces = MediaTypes.HAL_JSON_VALUE)
@@ -24,21 +29,24 @@ public class VentaController {
     @Autowired
     private VentaService ventaService;
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary="Realiza una venta.")
-    public ResponseEntity<Venta> realizarVenta(
+    @ApiResponse(responseCode = "201", description = "Venta realizada.", content= @Content(schema= @Schema(implementation= Venta.class)))
+    public ResponseEntity<EntityModel<Venta>> realizarVenta(
             @RequestParam Long usuarioId,
             @RequestBody List<Long> productosIds) {
         Venta nuevaVenta = ventaService.realizarVenta(usuarioId, productosIds);
-        return ResponseEntity.ok(nuevaVenta);
+        EntityModel<Venta> recurso = conEnlaces(nuevaVenta);
+        return ResponseEntity.ok(recurso);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Obtiene una venta específica.")
     @ApiResponse(responseCode = "200", description = "Venta obtenida.", content= @Content(schema= @Schema(implementation= Venta.class)))
     @ApiResponse(responseCode = "404", description = "No se encontró la venta.")
-    public ResponseEntity<Venta> obtenerVentaPorId(@PathVariable Long id) {
+    public ResponseEntity<EntityModel<Venta>> obtenerVentaPorId(@PathVariable Long id) {
         return ventaService.obtenerVentaPorId(id)
+                .map(this::conEnlaces)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -47,17 +55,30 @@ public class VentaController {
     @Operation(summary = "Lista las ventas realizadas por un usuario específico.")
     @ApiResponse(responseCode = "200", description = "Listado obtenido.", content= @Content(array= @ArraySchema(schema= @Schema(implementation= Venta.class))))
     @ApiResponse(responseCode = "404", description = "No se encontraron ventas.")
-    public ResponseEntity<List<Venta>> listarVentasPorUsuario(@PathVariable Long usuarioId) {
-        List<Venta> ventas = ventaService.listarVentasPorUsuario(usuarioId);
-        return ResponseEntity.ok(ventas);
+    public CollectionModel<EntityModel<Venta>> listarVentasPorUsuario(@PathVariable Long usuarioId) {
+        List<EntityModel<Venta>> ventas = ventaService.listarVentasPorUsuario(usuarioId).stream().map(this::conEnlaces).toList();
+        return CollectionModel.of(ventas,
+                linkTo(methodOn(VentaController.class).listarVentasPorUsuario(usuarioId)).withSelfRel(),
+                linkTo(methodOn(UsuarioController.class).obtenerUsuarioPorId(usuarioId)).withRel("usuario"));
     }
 
     @GetMapping
     @Operation(summary="Lista todas las ventas.")
     @ApiResponse(responseCode = "200", description = "Listado obtenido.", content= @Content(array= @ArraySchema(schema= @Schema(implementation= Venta.class))))
     @ApiResponse(responseCode = "404", description = "No se encontraron ventas.")
-    public ResponseEntity<List<Venta>> listarTodasLasVentas() {
-        List<Venta> ventas = ventaService.listarTodasLasVentas();
-        return ResponseEntity.ok(ventas);
+    public CollectionModel<EntityModel<Venta>> listarTodasLasVentas() {
+        List<EntityModel<Venta>> ventas = ventaService.listarTodasLasVentas().stream().map(this::conEnlaces).toList();
+        return CollectionModel.of(ventas,
+                linkTo(methodOn(VentaController.class).listarTodasLasVentas()).withSelfRel(),
+                linkTo(methodOn(VentaController.class).realizarVenta(null, null)).withRel("realizar-venta"));
+    }
+
+    private EntityModel<Venta> conEnlaces(Venta venta) {
+        EntityModel<Venta> recurso =  EntityModel.of(venta,
+                linkTo(methodOn(VentaController.class).obtenerVentaPorId(venta.getId())).withSelfRel(),
+                linkTo(methodOn(VentaController.class).listarTodasLasVentas()).withRel("ventas"),
+                linkTo(methodOn(UsuarioController.class).obtenerUsuarioPorId(venta.getUsuario().getId())).withRel("usuario")
+            );
+        return recurso;
     }
 }

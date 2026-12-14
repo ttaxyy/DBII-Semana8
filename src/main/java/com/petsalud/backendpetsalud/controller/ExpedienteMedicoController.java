@@ -34,6 +34,7 @@ public class ExpedienteMedicoController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary="Agrega un nuevo registro.")
+    @ApiResponse(responseCode = "201", description = "Registro agregado.", content= @Content(schema= @Schema(implementation= ExpedienteMedico.class)))
     public ResponseEntity<EntityModel<ExpedienteMedico>> agregarRegistro(
             @RequestParam Long mascotaId,
             @RequestParam Long veterinarioId,

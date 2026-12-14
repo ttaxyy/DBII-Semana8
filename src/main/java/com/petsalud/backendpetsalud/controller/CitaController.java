@@ -54,17 +54,6 @@ public class CitaController {
                 linkTo(methodOn(CitaController.class).agendarCita(null)).withRel("crear-cita"));
     }
 
-    private EntityModel<Cita> conEnlaces(Cita cita) {
-        EntityModel<Cita> recurso =  EntityModel.of(cita,
-                linkTo(methodOn(CitaController.class).obtenerCitaPorId(cita.getId())).withSelfRel(),
-                linkTo(methodOn(CitaController.class).listarTodasLasCitas()).withRel("citas"),
-                linkTo(methodOn(MascotaController.class).obtenerMascotaPorId(cita.getMascota().getId())).withRel("mascota"),
-                linkTo(methodOn(UsuarioController.class).obtenerUsuarioPorId(cita.getVeterinario().getId())).withRel("veterinario"),
-                linkTo(methodOn(ExpedienteMedicoController.class).listarRegistrosPorMascota(cita.getMascota().getId())).withRel("expedientes"));
-
-        return recurso;
-    }
-
     @GetMapping("/{id}")
     @Operation(summary = "Obtiene una cita específica.")
     @ApiResponse(responseCode = "200", description = "Cita obtenida.", content= @Content(schema= @Schema(implementation= Cita.class)))
@@ -88,6 +77,7 @@ public class CitaController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Cancela una cita específica.")
+    @ApiResponse(responseCode = "204", description = "Cita cancelada.")
     public ResponseEntity<Void> cancelarCita(@PathVariable Long id) {
         citaService.cancelarCita(id);
         return ResponseEntity.noContent().build();
@@ -129,5 +119,16 @@ public class CitaController {
         return CollectionModel.of(
                 citas.stream().map(this::conEnlaces).toList(),
                 linkTo(methodOn(CitaController.class).listarCitasEntreFechas(inicio, fin)).withSelfRel());
+    }
+
+    private EntityModel<Cita> conEnlaces(Cita cita) {
+        EntityModel<Cita> recurso =  EntityModel.of(cita,
+                linkTo(methodOn(CitaController.class).obtenerCitaPorId(cita.getId())).withSelfRel(),
+                linkTo(methodOn(CitaController.class).listarTodasLasCitas()).withRel("citas"),
+                linkTo(methodOn(MascotaController.class).obtenerMascotaPorId(cita.getMascota().getId())).withRel("mascota"),
+                linkTo(methodOn(UsuarioController.class).obtenerUsuarioPorId(cita.getVeterinario().getId())).withRel("veterinario"),
+                linkTo(methodOn(ExpedienteMedicoController.class).listarRegistrosPorMascota(cita.getMascota().getId())).withRel("expedientes"));
+
+        return recurso;
     }
 }
