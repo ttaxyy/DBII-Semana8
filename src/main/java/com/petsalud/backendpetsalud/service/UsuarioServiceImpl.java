@@ -9,11 +9,16 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 @Service
 public class UsuarioServiceImpl implements UsuarioService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Override
     public Usuario registrarUsuario(Usuario usuario) {
@@ -22,6 +27,7 @@ public class UsuarioServiceImpl implements UsuarioService {
         if (usuarioExistente.isPresent()) {
             throw new IllegalArgumentException("El email ya está registrado");
         }
+        usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         return usuarioRepository.save(usuario);
     }
 
