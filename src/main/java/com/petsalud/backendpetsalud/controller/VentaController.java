@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,7 +38,7 @@ public class VentaController {
             @RequestBody List<Long> productosIds) {
         Venta nuevaVenta = ventaService.realizarVenta(usuarioId, productosIds);
         EntityModel<Venta> recurso = conEnlaces(nuevaVenta);
-        return ResponseEntity.ok(recurso);
+        return ResponseEntity.created(recurso.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(recurso);
     }
 
     @GetMapping("/{id}")

@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +37,7 @@ public class ProductoController {
     public ResponseEntity<EntityModel<Producto>> agregarProducto(@RequestBody Producto producto) {
         Producto nuevoProducto = productoService.agregarProducto(producto);
         EntityModel<Producto> recurso = conEnlaces(nuevoProducto);
-        return ResponseEntity.ok(recurso);
+        return ResponseEntity.created(recurso.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(recurso);
     }
 
     @GetMapping("/{id}")
@@ -86,7 +87,8 @@ public class ProductoController {
     public CollectionModel<EntityModel<Producto>> listarProductosPorCategoria(@RequestParam String categoria) {
         List<EntityModel<Producto>> productos = productoService.listarProductosPorCategoria(categoria).stream().map(this::conEnlaces).toList();
         return CollectionModel.of(productos,
-                linkTo(methodOn(ProductoController.class).listarProductosPorCategoria(categoria)).withSelfRel());
+                linkTo(methodOn(ProductoController.class).listarProductosPorCategoria(categoria)).withSelfRel()
+            );
     }
 
     @GetMapping("/stock-bajo")
@@ -99,9 +101,12 @@ public class ProductoController {
                 linkTo(methodOn(ProductoController.class).listarProductosConStockBajo(cantidad)).withSelfRel());
     }
 
-    private EntityModel<Producto> conEnlaces(Producto p) {
-    return EntityModel.of(p,
-        linkTo(methodOn(ProductoController.class).obtenerProductoPorId(p.getId())).withSelfRel(),
-        linkTo(methodOn(ProductoController.class).listarProductos()).withRel("productos"));
+    private EntityModel<Producto> conEnlaces(Producto producto) {
+    return EntityModel.of(producto,
+        linkTo(methodOn(ProductoController.class).obtenerProductoPorId(producto.getId())).withSelfRel(),
+        linkTo(methodOn(ProductoController.class).listarProductosPorCategoria(producto.getCategoria())).withSelfRel(),
+        linkTo(methodOn(ProductoController.class).listarProductosConStockBajo(producto.getStock())).withSelfRel(),
+        linkTo(methodOn(ProductoController.class).listarProductos()).withRel("productos")
+    );
     }
 }

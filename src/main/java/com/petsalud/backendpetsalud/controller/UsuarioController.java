@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,7 +36,8 @@ public class UsuarioController {
     @ApiResponse(responseCode = "201", description = "Usuario registrado.", content= @Content(schema= @Schema(implementation= Usuario.class)))
     public ResponseEntity<EntityModel<Usuario>> registrarUsuario(@RequestBody Usuario usuario) {
         Usuario nuevoUsuario = usuarioService.registrarUsuario(usuario);
-        return ResponseEntity.ok(conEnlaces(nuevoUsuario));
+        EntityModel<Usuario> recurso = conEnlaces(nuevoUsuario);
+        return ResponseEntity.created(recurso.getRequiredLink(IanaLinkRelations.SELF).toUri()).body(recurso);
     }
 
     @GetMapping("/{id}")
@@ -82,6 +84,7 @@ public class UsuarioController {
         return EntityModel.of(
                 usuario,
                 linkTo(methodOn(UsuarioController.class).obtenerUsuarioPorId(usuario.getId())).withSelfRel(),
-                linkTo(methodOn(MascotaController.class).listarMascotasPorPropietario(usuario.getId())).withRel("mascotas"));
+                linkTo(methodOn(MascotaController.class).listarMascotasPorPropietario(usuario.getId())).withRel("mascotas"),
+                linkTo(methodOn(NotificacionController.class).listarNotificacionesPorUsuario(usuario.getId())).withRel("notificaciones"));
     }
 }
